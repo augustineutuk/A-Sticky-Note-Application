@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notes App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-6">
+
+  <h1 class="text-2xl font-bold mb-4"> Type your Notes</h1>
+
+  <!-- Notes Grid -->
+  <div id="notesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+  <script>
+    const notesContainer = document.getElementById("notesContainer");
+    const WORD_LIMIT = 250; // word limit
+
+    // Save notes to localStorage
+    function saveNotes() {
+      const notes = [];
+      document.querySelectorAll(".note textarea").forEach((textarea) => {
+        notes.push(textarea.value);
+      });
+      localStorage.setItem("notes", JSON.stringify(notes));
+    }
+
+    // Load notes from localStorage
+    function loadNotes() {
+      const savedNotes = JSON.parse(localStorage.getItem("notes") || "[]");
+      if (savedNotes.length === 0) {
+        createNoteElement("");
+      } else {
+        savedNotes.forEach((content) => createNoteElement(content));
+      }
+    }
+
+    // Create a note
+    function createNoteElement(content = "") {
+      const note = document.createElement("div");
+      note.className =
+        "note relative group bg-white p-2 rounded shadow flex flex-col";
+
+      // Textarea
+      const textarea = document.createElement("textarea");
+      textarea.className =
+        "w-full h-40 p-2 border rounded resize-none focus:outline-none";
+      textarea.value = content;
+
+      // Word limit enforcement
+      textarea.addEventListener("input", () => {
+        let words = textarea.value.trim().split(/\s+/).filter(Boolean);
+        if (words.length > WORD_LIMIT) {
+          textarea.value = words.slice(0, WORD_LIMIT).join(" ");
+          alert(`Maximum ${WORD_LIMIT} words allowed!`);
+        }
+        saveNotes();
+      });
+
+      // Controls (Edit/Delete)
+      const controls = document.createElement("div");
+      controls.className =
+        "flex justify-end gap-2 mt-2 opacity-0 group-hover:opacity-100 transition";
+
+      // Edit button
+      const editBtn = document.createElement("button");
+      editBtn.textContent = "Edit";
+      editBtn.className = "px-3 py-1 bg-blue-500 text-white rounded";
+      editBtn.addEventListener("click", () => {
+        textarea.removeAttribute("readonly");
+        textarea.focus();
+      });
+
+      // Delete button
+      const deleteBtn = document.createElement("button");
+      deleteBtn.textContent = "Delete";
+      deleteBtn.className = "px-3 py-1 bg-red-500 text-white rounded";
+      deleteBtn.addEventListener("click", () => {
+        note.remove();
+        saveNotes();
+        if (document.querySelectorAll(".note").length === 0) {
+          createNoteElement("");
+        }
+      });
+
+      controls.appendChild(editBtn);
+      controls.appendChild(deleteBtn);
+
+      // + Button (always below textarea, visible only on hover)
+      const addBtn = document.createElement("button");
+      addBtn.textContent = "+";
+      addBtn.className =
+        "mt-2 px-3 py-1 bg-green-500 text-white rounded self-start opacity-0 group-hover:opacity-100 transition";
+
+      addBtn.addEventListener("click", () => {
+        const words = textarea.value.trim().split(/\s+/).filter(Boolean);
+        if (words.length < WORD_LIMIT) {
+          alert(`You must complete ${WORD_LIMIT} words before adding a new note.`);
+          return;
+        }
+        createNoteElement("");
+      });
+
+      // Assemble note
+      note.appendChild(textarea);
+      note.appendChild(controls);
+      note.appendChild(addBtn);
+
+      notesContainer.appendChild(note);
+      saveNotes();
+    }
+
+    // Initial load
+    loadNotes();
+  </script>
+</body>
+</html>

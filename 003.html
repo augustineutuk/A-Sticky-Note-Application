@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sticky Notes</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f9fa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 20px;
+    }
+
+    .notes-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      max-width: 900px;
+      position: relative;
+    }
+
+    .note {
+      position: relative;
+      width: 200px;
+      height: 150px;
+      background: #fef3c7;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      font-size: 14px;
+      resize: none;
+    }
+
+    .btns {
+      position: absolute;
+      bottom: 5px;
+      right: 5px;
+      display: none;
+      gap: 5px;
+    }
+
+    .note:hover .btns {
+      display: flex;
+    }
+
+    .btns button {
+      padding: 3px 6px;
+      font-size: 12px;
+      cursor: pointer;
+      border: none;
+      border-radius: 4px;
+    }
+
+    .edit {
+      background: blue;
+      color: white;
+    }
+
+    .delete {
+      background: red;
+      color: white;
+    }
+
+    .add-note {
+      width: 200px;
+      height: 150px;
+      border-radius: 6px;
+      border: 2px dashed green;
+      background: transparent;
+      color: green;
+      font-size: 40px;
+      cursor: pointer;
+      display: none; /* hidden by default */
+      align-items: center;
+      justify-content: center;
+    }
+
+    .notes-container:hover .add-note,
+    .add-note:hover {
+      display: flex; /* show on hover */
+    }
+  </style>
+</head>
+<body>
+  <h1>Sticky Notes</h1>
+  <div class="notes-container" id="notesContainer"></div>
+
+  <script>
+    const notesContainer = document.getElementById("notesContainer");
+
+    // Load notes from localStorage
+    function loadNotes() {
+      notesContainer.innerHTML = "";
+      const notes = JSON.parse(localStorage.getItem("stickyNotes") || "[]");
+      notes.forEach(text => createNoteElement(text));
+      placeAddButton(); // put add button at the end
+    }
+
+    // Save notes to localStorage
+    function saveNotes() {
+      const notes = Array.from(document.querySelectorAll(".note textarea"))
+        .map(note => note.value);
+      localStorage.setItem("stickyNotes", JSON.stringify(notes));
+    }
+
+    // Create a note element
+    function createNoteElement(text = "") {
+      const noteDiv = document.createElement("div");
+      noteDiv.className = "note";
+
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.placeholder = "Empty sticky note";
+      textarea.style.width = "100%";
+      textarea.style.height = "100%";
+      textarea.style.border = "none";
+      textarea.style.background = "transparent";
+      textarea.style.outline = "none";
+      textarea.style.resize = "none";
+
+      // Limit to 600 words
+      textarea.addEventListener("input", () => {
+        let words = textarea.value.trim().split(/\s+/);
+        if (words.length > 600) {
+          textarea.value = words.slice(0, 600).join(" ");
+          alert("Maximum limit of 600 words reached!");
+        }
+        saveNotes();
+      });
+
+      textarea.addEventListener("blur", saveNotes);
+
+      const btnDiv = document.createElement("div");
+      btnDiv.className = "btns";
+
+      const editBtn = document.createElement("button");
+      editBtn.className = "edit";
+      editBtn.textContent = "Edit";
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.className = "delete";
+      deleteBtn.textContent = "Delete";
+
+      // Edit functionality
+      editBtn.addEventListener("click", () => {
+        textarea.removeAttribute("readonly");
+        textarea.focus();
+      });
+
+      // Delete functionality
+      deleteBtn.addEventListener("click", () => {
+        noteDiv.remove();
+        saveNotes();
+        placeAddButton();
+      });
+
+      btnDiv.appendChild(editBtn);
+      btnDiv.appendChild(deleteBtn);
+
+      noteDiv.appendChild(textarea);
+      noteDiv.appendChild(btnDiv);
+
+      notesContainer.appendChild(noteDiv);
+    }
+
+    // Create or move add button to end
+    function placeAddButton() {
+      let addBtn = document.getElementById("addNoteBtn");
+      if (!addBtn) {
+        addBtn = document.createElement("button");
+        addBtn.id = "addNoteBtn";
+        addBtn.className = "add-note";
+        addBtn.textContent = "+";
+
+        addBtn.addEventListener("click", () => {
+          const notes = document.querySelectorAll(".note textarea");
+          const hasEmpty = Array.from(notes).some(note => note.value.trim() === "");
+
+          if (hasEmpty) {
+            alert("Please fill the empty note before adding a new one.");
+            return;
+          }
+
+          createNoteElement();
+          saveNotes();
+          placeAddButton(); // move button again
+        });
+      }
+      notesContainer.appendChild(addBtn);
+    }
+
+    loadNotes();
+  </script>
+</body>
+</html>
